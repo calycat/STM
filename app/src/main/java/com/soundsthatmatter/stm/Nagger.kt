@@ -73,10 +73,13 @@ class NagReceiver : BroadcastReceiver() {
             Nagger.clear(ctx)
             return
         }
-        // Use the tone of whoever called, so the beep says who it was.
-        val caller = store.nags.value.values.first()
-        val person = store.people.value.firstOrNull { it.name == caller }
-        Sounder.playText(ctx, person?.missedSoundUri ?: s.missedSoundUri)
+        // Skip the beep during Do Not Disturb, but keep the reminder going for afterwards.
+        if (!ctx.dndSilences(s)) {
+            // Use the tone of whoever called, so the beep says who it was.
+            val caller = store.nags.value.values.first()
+            val person = store.people.value.firstOrNull { it.name == caller }
+            Sounder.playText(ctx, person?.missedSoundUri ?: s.missedSoundUri)
+        }
         Nagger.schedule(ctx)
     }
 }

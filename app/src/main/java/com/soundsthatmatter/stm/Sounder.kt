@@ -10,6 +10,13 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 
+/** True while Do Not Disturb, or any mode that filters interruptions, is on and STM should respect it. */
+fun Context.dndSilences(s: Settings): Boolean {
+    if (!s.quietInDnd) return false
+    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+    return nm.currentInterruptionFilter != android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+}
+
 /**
  * Plays STM's sounds on the alarm channel, which is heard on vibrate and silent
  * (and through Do Not Disturb unless alarms are blocked there).

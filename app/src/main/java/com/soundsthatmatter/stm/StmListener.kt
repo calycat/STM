@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -21,6 +22,8 @@ class StmListener : NotificationListenerService() {
     private val seen = object : LinkedHashMap<String, String>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 200
     }
+    /** Person id -> when their text tone last played, for the burst limit. */
+    private val lastTextTone = HashMap<String, Long>()
     private var ringKey: String? = null
     private var ringPkg: String? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -156,6 +159,10 @@ class StmListener : NotificationListenerService() {
             verdict = "Not on your list"
         } else if (!s.missedNag) {
             verdict = "Missed-call reminders are off"
+        } else if (dndSilences(s)) {
+            // Stay quiet now, but keep the reminder so it starts once Do Not Disturb ends.
+            Nagger.add(this, sbn.key, person.name)
+            verdict = "Quiet: Do Not Disturb is on (will remind after)"
         } else {
             Sounder.playText(this, person.missedSoundUri ?: s.missedSoundUri)
             Nagger.add(this, sbn.key, person.name)
@@ -224,9 +231,16 @@ class StmListener : NotificationListenerService() {
             Verdict.MEDIA_ONLY -> verdict = "Ignored: media, no text"
             Verdict.EMPTY -> verdict = "Ignored: no text visible"
             Verdict.SOUND ->
-                if (phoneWillSoundAnyway(s)) {
+                if (dndSilences(s)) {
+                    verdict = "Quiet: Do Not Disturb is on"
+                } else if (phoneWillSoundAnyway(s)) {
                     verdict = "Left to the phone (ringer is on)"
+                } else if (SystemClock.elapsedRealtime() - (lastTextTone[person.id] ?: -1_000_000L) <
+                    s.textGapSeconds * 1000L
+                ) {
+                    verdict = "Quiet: already pinged in the last ${s.textGapSeconds} s"
                 } else {
+                    lastTextTone[person.id] = SystemClock.elapsedRealtime()
                     Sounder.playText(this, person.textSoundUri ?: s.textSoundUri)
                     sounded = true
                     verdict = "Sounded"
@@ -277,6 +291,8 @@ class StmListener : NotificationListenerService() {
             verdict = "STM is off"
         } else if (person == null) {
             verdict = "Not on your list"
+        } else if (dndSilences(s)) {
+            verdict = "Quiet: Do Not Disturb is on"
         } else if (phoneWillSoundAnyway(s)) {
             verdict = "Left to the phone (ringer is on)"
         } else {

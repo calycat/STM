@@ -19,6 +19,10 @@ data class Settings(
     val missedEveryMinutes: Int = 5,
     val missedSoundUri: String? = null,
     /** Play STM's sounds at its own volume instead of the phone's current alarm volume. */
+    /** Make no sound at all while Do Not Disturb (or any mode that silences the phone) is on. */
+    val quietInDnd: Boolean = true,
+    /** At most one text tone per person in this many seconds; 0 = no limit. */
+    val textGapSeconds: Int = 10,
     val ownVolume: Boolean = true,
     val volumePercent: Int = 80,
 )
@@ -97,6 +101,8 @@ class Store private constructor(ctx: Context) {
             .put("saltyTitle", s.saltyTitle)
             .put("missedNag", s.missedNag)
             .put("ownVolume", s.ownVolume)
+            .put("quietInDnd", s.quietInDnd)
+            .put("textGapSeconds", s.textGapSeconds)
             .put("volumePercent", s.volumePercent)
             .put("missedEveryMinutes", s.missedEveryMinutes)
             .put("missedSoundUri", s.missedSoundUri ?: JSONObject.NULL)
@@ -166,6 +172,8 @@ class Store private constructor(ctx: Context) {
             saltyTitle = o.optBoolean("saltyTitle", false),
             missedNag = o.optBoolean("missedNag", true),
             ownVolume = o.optBoolean("ownVolume", true),
+            quietInDnd = o.optBoolean("quietInDnd", true),
+            textGapSeconds = o.optInt("textGapSeconds", 10).coerceAtLeast(0),
             volumePercent = o.optInt("volumePercent", 80).coerceIn(10, 100),
             missedEveryMinutes = o.optInt("missedEveryMinutes", 5).coerceAtLeast(1),
             missedSoundUri = if (o.isNull("missedSoundUri")) null else o.getString("missedSoundUri"),

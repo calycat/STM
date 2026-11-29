@@ -11,10 +11,11 @@ An Android app that makes noise only for the people who matter, even when the ph
 - **Calls** — an incoming call from someone on the list (phone, Signal, Messenger) rings out loud until it is answered, declined or ends.
 - **Missed calls** — a tone repeats every few minutes until the missed-call notification is opened or dismissed.
 - **Per-person tones** — text, ring and missed-call tones per person, with defaults in Settings.
+- **Burst limit** — a person's text tone plays at most once every 10 seconds (adjustable), so a run of messages is one ping.
 - **Own volume** — STM plays at its own level regardless of the phone's volume settings.
 - **Activity tab** — shows every text and call STM saw and what it did, with a button to add the sender to the list.
 
-Sounds play on the alarm channel, so vibrate and silent don't mute them. Do Not Disturb mutes them only if alarms are blocked there.
+Sounds play on the alarm channel, so vibrate and silent don't mute them. STM stays silent while Do Not Disturb (or another silencing mode) is on; a setting turns that off.
 
 ## How it works
 
